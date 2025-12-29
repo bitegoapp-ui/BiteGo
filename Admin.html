@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiteGo Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        /* Global Styles - Android Native Feel, Dark Mode */
+        :root {
+            --primary-color: #4CAF50; /* Green */
+            --primary-dark: #388E3C;
+            --accent-color: #FFC107; /* Amber */
+            --background-dark: #121212;
+            --surface-dark: #1E1E1E;
+            --text-color-primary: #E0E0E0;
+            --text-color-secondary: #B0B0B0;
+            --error-color: #CF6679;
+            --border-color: #333333;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif; /* A common Android font */
+        }
+
+        html, body {
+            height: 100%;
+            background-color: var(--background-dark);
+            color: var(--text-color-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            width: 100%;
+        }
+
+        /* Card Style */
+        .card {
+            background-color: var(--surface-dark);
+            border-radius: 8px;
+            box-shadow: 0 4px 8px var(--shadow-color);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .card h2 {
+            color: var(--primary-color);
+            margin-bottom: 16px;
+            font-size: 1.5rem;
+        }
+
+        /* Form Elements */
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-color-secondary);
+            font-size: 0.9rem;
+        }
+
+        .input-group input[type="email"],
+        .input-group input[type="password"],
+        .input-group input[type="text"],
+        .input-group input[type="tel"],
+        .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--background-dark);
+            color: var(--text-color-primary);
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 20px; /* More rounded for Android feel */
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            text-decoration: none;
+            color: var(--text-color-primary);
+            text-align: center;
+            -webkit-tap-highlight-color: transparent; /* Remove tap highlight on mobile */
+        }
+
+        .btn i {
+            margin-right: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-accent {
+            background-color: var(--accent-color);
+            color: var(--background-dark); /* Darker text for accent */
+        }
+
+        .btn-accent:hover {
+            background-color: #FDD835;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background-color: var(--error-color);
+            color: #FFFFFF;
+        }
+
+        .btn-danger:hover {
+            background-color: #C62828;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: var(--surface-dark);
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(76, 175, 80, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-block {
+            width: 100%;
+            margin-top: 16px;
+        }
+
+        /* Alert Messages */
+        .alert {
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .alert-error {
+            background-color: rgba(207, 102, 121, 0.2);
+            color: var(--error-color);
+            border: 1px solid var(--error-color);
+        }
+
+        .alert-success {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+
+        .alert i {
+            margin-right: 8px;
+        }
+
+        /* Login Panel */
+        #login-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #login-form {
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+            background-color: var(--surface-dark);
+            border-radius: 12px;
+            box-shadow: 0 8px 16px var(--shadow-color);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        #login-form h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        /* Admin Dashboard */
+        #admin-dashboard {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--surface-dark);
+            padding: 16px 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+        }
+
+        header h1 i {
+            margin-right: 10px;
+        }
+
+        #logout-btn {
+            background-color: transparent;
+            color: var(--text-color-secondary);
+            font-size: 1rem;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+
+        #logout-btn:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: var(--text-color-primary);
+        }
+
+        nav {
+            background-color: var(--background-dark);
+            box-shadow: 0 2px 4px var(--shadow-color);
+            padding: 10px 0;
+            overflow-x: auto; /* For mobile scrollable tabs */
+            -webkit-overflow-scrolling: touch;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            padding: 0 16px;
+            white-space: nowrap; /* Keep tabs in one line */
+        }
+
+        nav ul li {
+            margin-right: 20px;
+        }
+
+        nav ul li a {
+            color: var(--text-color-secondary);
+            text-decoration: none;
+            padding: 10px 0;
+            display: block;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        nav ul li a:hover {
+            color: var(--primary-color);
+        }
+
+        nav ul li a.active {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        nav ul li a.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--primary-color);
+            border-radius: 2px;
+        }
+
+        main {
+            flex: 1;
+            padding: 20px 0;
+        }
+
+        .dashboard-section {
+            padding: 0 16px;
+        }
+
+        /* Dashboard Overview Cards */
+        #overview-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background-color: var(--surface-dark);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px var(--shadow-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-card i {
+            font-size: 2.5rem;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .stat-card h3 {
+            font-size: 1rem;
+            color: var(--text-color-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            table-layout: fixed; /* For better column width control */
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            word-wrap: break-word; /* Prevent long text from overflowing */
+        }
+
+        .data-table th {
+            background-color: var(--background-dark);
+            color: var(--text-color-secondary);
+            font-weight: normal;
+            font-size: 0.9rem;
+            position: sticky;
+            top: 0;
+            z-index: 50; /* Ensure headers stay on top when scrolling */
+        }
+
+        .data-table tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: var(--background-dark);
+            text-transform: uppercase;
+        }
+
+        .status-PLACED { background-color: #03A9F4; } /* Light Blue */
+        .status-ACCEPTED { background-color: var(--primary-color); }
+        .status-PREPARING { background-color: #FFEB3B; color: var(--background-dark); } /* Yellow */
+        .status-READY_FOR_PICKUP { background-color: #FF9800; } /* Orange */
+        .status-PICKED_UP { background-color: #9C27B0; } /* Purple */
+        .status-OUT_FOR_DELIVERY { background-color: #2196F3; } /* Blue */
+        .status-DELIVERED { background-color: #4CAF50; }
+        .status-CANCELLED { background-color: var(--error-color); }
+        .status-APPROVED { background-color: var(--primary-color); }
+        .status-PENDING { background-color: var(--accent-color); color: var(--background-dark); }
+
+        /* Actions column in tables */
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+        }
+
+        .actions .btn {
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            border-radius: 16px;
+        }
+
+        /* Notifications */
+        #admin-notifications ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #admin-notifications li {
+            background-color: var(--surface-dark);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px var(--shadow-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        #admin-notifications li i {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        #admin-notifications li div {
+            flex-grow: 1;
+        }
+
+        #admin-notifications li .message {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        #admin-notifications li .timestamp {
+            font-size: 0.8rem;
+            color: var(--text-color-secondary);
+        }
+
+        /* Reports Section */
+        .report-section .report-chart-container {
+            min-height: 200px; /* Placeholder for charts */
+            background-color: var(--background-dark);
+            border-radius: 8px;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-color-secondary);
+            font-style: italic;
+        }
+
+        /* Modal / Dialog */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background-color: var(--surface-dark);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px var(--shadow-color);
+            width: 90%;
+            max-width: 500px;
+            transform: scale(0.95);
+            opacity: 0;
+            animation: modalOpen 0.3s forwards ease-out;
+        }
+
+        .modal-content h3 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.6rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes modalOpen {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.5rem;
+            }
+            #logout-btn {
+                font-size: 0.9rem;
+            }
+            nav ul li {
+                margin-right: 15px;
+            }
+            nav ul {
+                padding: 0 10px;
+            }
+            .dashboard-section {
+                padding: 0 10px;
+            }
+            .stat-card p {
+                font-size: 1.8rem;
+            }
+            .data-table th, .data-table td {
+                padding: 10px 8px;
+                font-size: 0.85rem;
+            }
+            .actions .btn {
+                font-size: 0.75rem;
+                padding: 6px 10px;
+            }
+            .card {
+                padding: 15px;
+            }
+            #login-form {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Firebase Configuration -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBCZvn3AdgDyMnVIAm4wOgJ_5_YfMNN_Hk",
+            authDomain: "bitego-70e65.firebaseapp.com",
+            databaseURL: "https://bitego-70e65-default-rtdb.firebaseio.com",
+            projectId: "bitego-70e65",
+            storageBucket: "bitego-70e65.firebasestorage.app",
+            messagingSenderId: "978922591994",
+            appId: "1:978922591994:web:27f4594c18fdbb90389b43"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        const ADMIN_EMAIL = 'bitegoapp@gmail.com';
+        const ADMIN_PASSWORD = 'bitego2025';
+
+        // Helper to format timestamp
+        const formatTimestamp = (timestamp) => {
+            if (!timestamp) return 'N/A';
+            const date = new Date(timestamp);
+            return date.toLocaleString(); // Adjust as needed for specific format
+        };
+    </script>
+
+    <!-- Login Panel -->
+    <div id="login-panel" class="container">
+        <form id="login-form">
+            <h1><i class="fas fa-user-shield"></i> BiteGo Admin Login</h1>
+            <div id="login-error-message" class="alert alert-error hidden"></div>
+            <div class="input-group">
+                <label for="admin-email">Email</label>
+                <input type="email" id="admin-email" value="bitegoapp@gmail.com" required>
+            </div>
+            <div class="input-group">
+                <label for="admin-password">Password</label>
+                <input type="password" id="admin-password" value="bitego2025" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-sign-in-alt"></i> Login</button>
+        </form>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="admin-dashboard" class="hidden">
+        <header>
+            <h1><i class="fas fa-utensils"></i> BiteGo Admin</h1>
+            <button id="logout-btn" class="btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </header>
+
+        <nav>
+            <ul>
+                <li><a href="#" class="nav-link active" data-target="dashboard-overview"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="#" class="nav-link" data-target="restaurant-approvals"><i class="fas fa-store"></i> Restaurants</a></li>
+                <li><a href="#" class="nav-link" data-target="delivery-approvals"><i class="fas fa-biking"></i> Delivery Boys</a></li>
+                <li><a href="#" class="nav-link" data-target="customer-list"><i class="fas fa-users"></i> Customers</a></li>
+                <li><a href="#" class="nav-link" data-target="order-control"><i class="fas fa-clipboard-list"></i> Orders</a></li>
+                <li><a href="#" class="nav-link" data-target="admin-notifications"><i class="fas fa-bell"></i> Notifications</a></li>
+                <li><a href="#" class="nav-link" data-target="reports-section"><i class="fas fa-chart-line"></i> Reports</a></li>
+            </ul>
+        </nav>
+
+        <main class="container">
+            <!-- Dashboard Overview Section -->
+            <section id="dashboard-overview" class="dashboard-section">
+                <div class="card">
+                    <h2>Overview</h2>
+                    <div id="overview-cards">
+                        <div class="stat-card">
+                            <i class="fas fa-receipt"></i>
+                            <h3>Total Orders</h3>
+                            <p id="stat-total-orders">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-users"></i>
+                            <h3>Customers</h3>
+                            <p id="stat-total-customers">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-store"></i>
+                            <h3>Restaurants</h3>
+                            <p id="stat-total-restaurants">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-biking"></i>
+                            <h3>Delivery Boys</h3>
+                            <p id="stat-total-delivery-boys">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <h3>COD Revenue</h3>
+                            <p id="stat-cod-revenue">₹0</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Restaurant Approvals Section -->
+            <section id="restaurant-approvals" class="dashboard-section hidden">
+                <div class="card">
+                    <h2>Restaurant Approvals</h2>
+                    <div id="restaurant-approvals-list-container" style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Address</th>
+                                    <th>Cuisine</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="restaurant-approvals-list">
+                                <!-- Restaurant data will be loaded here -->
+                                <tr><td colspan="6" style="text-align: center; color: var(--text-color-secondary);">Loading restaurants...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Delivery Boy Approvals Section -->
+            <section id="delivery-approvals" class="dashboard-section hidden">
+                <div class="card">
+                    <h2>Delivery Boy Approvals</h2>
+                    <div id="delivery-approvals-list-container" style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Vehicle</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="delivery-approvals-list">
+                                <!-- Delivery boy data will be loaded here -->
+                                <tr><td colspan="6" style="text-align: center; color: var(--text-color-secondary);">Loading delivery partners...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Customer List Section -->
+            <section id="customer-list" class="dashboard-section hidden">
+                <div class="card">
+                    <h2>All Customers</h2>
+                    <div id="customer-list-container" style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Address</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customer-data-list">
+                                <!-- Customer data will be loaded here -->
+                                <tr><td colspan="4" style="text-align: center; color: var(--text-color-secondary);">Loading customers...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Order Control Section -->
+            <section id="order-control" class="dashboard-section hidden">
+                <div class="card">
+                    <h2>Order Control</h2>
+                    <div id="order-list-container" style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Restaurant</th>
+                                    <th>Delivery Boy</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Ordered At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="order-data-list">
+                                <!-- Order data will be loaded here -->
+                                <tr><td colspan="8" style="text-align: center; color: var(--text-color-secondary);">Loading orders...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Admin Notifications Section -->
+            <section id="admin-notifications" class="dashboard-section hidden">
+                <div class="card">
+                    <h2>Admin Notifications</h2>
+                    <div id="notifications-list-container">
+                        <ul id="notifications-list">
+                            <!-- Notifications will be loaded here -->
+                            <li><i class="fas fa-info-circle"></i> <div><div class="message">Welcome to BiteGo Admin Panel!</div><div class="timestamp">Just now</div></div></li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reports Section -->
+            <section id="reports-section" class="dashboard-section hidden">
+                <div class="card report-section">
+                    <h2>Reports</h2>
+
+                    <h3>Top Restaurants by Orders</h3>
+                    <div class="report-chart-container" id="top-restaurants-report">
+                        <!-- Top restaurants report will be displayed here -->
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Restaurant Name</th>
+                                    <th>Total Orders</th>
+                                    <th>Total Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-restaurants-list">
+                                <tr><td colspan="3" style="text-align: center; color: var(--text-color-secondary);">Generating report...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 style="margin-top: 30px;">Total COD Revenue Trend</h3>
+                    <div class="report-chart-container" id="cod-revenue-report">
+                        <!-- COD Revenue report will be displayed here -->
+                        <p>Detailed COD revenue trends would be displayed here (e.g., daily, weekly). Currently displaying total.</p>
+                        <p id="total-cod-revenue-report" style="font-size: 1.5rem; font-weight: bold; margin-top: 10px;">Total: ₹0</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Reassign Delivery Boy Modal -->
+    <div id="reassign-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Reassign Delivery Boy</h3>
+            <p>Select a new delivery boy for order <span id="reassign-order-id"></span>:</p>
+            <div class="input-group">
+                <label for="delivery-boy-select">Available Delivery Boys</label>
+                <select id="delivery-boy-select">
+                    <option value="">-- Select --</option>
+                    <!-- Options populated by JS -->
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button id="cancel-reassign-btn" class="btn btn-secondary">Cancel</button>
+                <button id="confirm-reassign-btn" class="btn btn-primary">Reassign</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        const loginPanel = document.getElementById('login-panel');
+        const adminDashboard = document.getElementById('admin-dashboard');
+        const loginForm = document.getElementById('login-form');
+        const adminEmailInput = document.getElementById('admin-email');
+        const adminPasswordInput = document.getElementById('admin-password');
+        const loginErrorMessage = document.getElementById('login-error-message');
+        const logoutBtn = document.getElementById('logout-btn');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const dashboardSections = document.querySelectorAll('.dashboard-section');
+
+        // Dashboard Stat Elements
+        const statTotalOrders = document.getElementById('stat-total-orders');
+        const statTotalCustomers = document.getElementById('stat-total-customers');
+        const statTotalRestaurants = document.getElementById('stat-total-restaurants');
+        const statTotalDeliveryBoys = document.getElementById('stat-total-delivery-boys');
+        const statCodRevenue = document.getElementById('stat-cod-revenue');
+
+        // Table Bodies
+        const restaurantApprovalsList = document.getElementById('restaurant-approvals-list');
+        const deliveryApprovalsList = document.getElementById('delivery-approvals-list');
+        const customerDataList = document.getElementById('customer-data-list');
+        const orderDataList = document.getElementById('order-data-list');
+        const notificationsList = document.getElementById('notifications-list');
+        const topRestaurantsList = document.getElementById('top-restaurants-list');
+        const totalCodRevenueReport = document.getElementById('total-cod-revenue-report');
+
+        // Reassign Modal Elements
+        const reassignModal = document.getElementById('reassign-modal');
+        const reassignOrderIdSpan = document.getElementById('reassign-order-id');
+        const deliveryBoySelect = document.getElementById('delivery-boy-select');
+        const cancelReassignBtn = document.getElementById('cancel-reassign-btn');
+        const confirmReassignBtn = document.getElementById('confirm-reassign-btn');
+
+        let currentReassignOrderId = null;
+
+        // --- Authentication Logic ---
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = adminEmailInput.value;
+            const password = adminPasswordInput.value;
+
+            loginErrorMessage.classList.add('hidden');
+
+            try {
+                // IMPORTANT: Directly check against hardcoded admin credentials first for Firebase Auth.
+                // Firebase Auth will handle if the user exists for these credentials.
+                // No database check is performed for admin.
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                if (user && user.email === ADMIN_EMAIL) { // Double check email after successful auth
+                    console.log('Admin logged in:', user.email);
+                    loginPanel.classList.add('hidden');
+                    adminDashboard.classList.remove('hidden');
+                    loadDashboardData();
+                    setActiveNav('dashboard-overview'); // Set initial active tab
+                } else {
+                    // This scenario should ideally not happen if ADMIN_EMAIL is the only pre-created user
+                    // for the admin panel, but as a safeguard.
+                    await auth.signOut(); // Log out any non-admin user trying to access
+                    showLoginError('Access Denied: You are not authorized as an administrator.');
+                }
+            } catch (error) {
+                console.error('Login error:', error.code, error.message);
+                showLoginError(`Login failed: ${error.message}`);
+            }
+        });
+
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                await auth.signOut();
+                console.log('Admin logged out');
+                adminDashboard.classList.add('hidden');
+                loginPanel.classList.remove('hidden');
+                adminPasswordInput.value = ADMIN_PASSWORD; // Reset password field
+                loginErrorMessage.classList.add('hidden'); // Hide any previous error
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        });
+
+        // Listen for authentication state changes
+        auth.onAuthStateChanged(async (user) => {
+            if (user && user.email === ADMIN_EMAIL) {
+                loginPanel.classList.add('hidden');
+                adminDashboard.classList.remove('hidden');
+                loadDashboardData();
+                const lastActiveTab = localStorage.getItem('adminActiveTab') || 'dashboard-overview';
+                setActiveNav(lastActiveTab);
+            } else {
+                adminDashboard.classList.add('hidden');
+                loginPanel.classList.remove('hidden');
+                adminPasswordInput.value = ADMIN_PASSWORD; // Reset password field
+                loginErrorMessage.classList.add('hidden');
+            }
+        });
+
+        function showLoginError(message) {
+            loginErrorMessage.textContent = message;
+            loginErrorMessage.classList.remove('hidden');
+        }
+
+        // --- Navigation Logic ---
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.dataset.target;
+                setActiveNav(targetId);
+                localStorage.setItem('adminActiveTab', targetId); // Save active tab to LocalStorage
+            });
+        });
+
+        function setActiveNav(targetId) {
+            navLinks.forEach(link => link.classList.remove('active'));
+            dashboardSections.forEach(section => section.classList.add('hidden'));
+
+            const activeLink = document.querySelector(`.nav-link[data-target="${targetId}"]`);
+            if (activeLink) activeLink.classList.add('active');
+
+            const activeSection = document.getElementById(targetId);
+            if (activeSection) activeSection.classList.remove('hidden');
+
+            // Trigger data load for the respective section
+            switch (targetId) {
+                case 'dashboard-overview':
+                    loadOverviewStats();
+                    break;
+                case 'restaurant-approvals':
+                    loadRestaurantApprovals();
+                    break;
+                case 'delivery-approvals':
+                    loadDeliveryApprovals();
+                    break;
+                case 'customer-list':
+                    loadCustomerList();
+                    break;
+                case 'order-control':
+                    loadOrderList();
+                    break;
+                case 'admin-notifications':
+                    loadAdminNotifications();
+                    break;
+                case 'reports-section':
+                    generateReports();
+                    break;
+            }
+        }
+
+        // --- Dashboard Data Loading ---
+        async function loadDashboardData() {
+            loadOverviewStats();
+            // No need to load all data for all tabs immediately, only when tab is active
+        }
+
+        async function loadOverviewStats() {
+            try {
+                const customersRef = database.ref('customers');
+                const restaurantsRef = database.ref('restaurants');
+                const deliveryPartnersRef = database.ref('deliveryPartners');
+                const ordersRef = database.ref('orders');
+
+                const [customersSnap, restaurantsSnap, deliveryPartnersSnap, ordersSnap] = await Promise.all([
+                    customersRef.once('value'),
+                    restaurantsRef.once('value'),
+                    deliveryPartnersRef.once('value'),
+                    ordersRef.once('value')
+                ]);
+
+                const totalCustomers = customersSnap.exists() ? Object.keys(customersSnap.val()).length : 0;
+                const totalRestaurants = restaurantsSnap.exists() ? Object.keys(restaurantsSnap.val()).length : 0;
+                const totalDeliveryBoys = deliveryPartnersSnap.exists() ? Object.keys(deliveryPartnersSnap.val()).length : 0;
+                const orders = ordersSnap.exists() ? ordersSnap.val() : {};
+                const totalOrders = Object.keys(orders).length;
+
+                let codRevenue = 0;
+                for (const orderId in orders) {
+                    if (orders[orderId].status === 'DELIVERED' && orders[orderId].totalAmount) {
+                        codRevenue += orders[orderId].totalAmount;
+                    }
+                }
+
+                statTotalCustomers.textContent = totalCustomers;
+                statTotalRestaurants.textContent = totalRestaurants;
+                statTotalDeliveryBoys.textContent = totalDeliveryBoys;
+                statTotalOrders.textContent = totalOrders;
+                statCodRevenue.textContent = `₹${codRevenue.toFixed(2)}`;
+
+            } catch (error) {
+                console.error('Error loading overview stats:', error);
+            }
+        }
+
+        async function loadRestaurantApprovals() {
+            restaurantApprovalsList.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-color-secondary);">Loading restaurants...</td></tr>';
+            try {
+                const snapshot = await database.ref('restaurants').once('value');
+                const restaurants = snapshot.val();
+                let html = '';
+                if (restaurants) {
+                    for (const uid in restaurants) {
+                        const restaurant = restaurants[uid];
+                        const statusClass = restaurant.approved ? 'status-APPROVED' : 'status-PENDING';
+                        const statusText = restaurant.approved ? 'Approved' : 'Pending';
+                        html += `
+                            <tr>
+                                <td>${restaurant.name || 'N/A'}</td>
+                                <td>${restaurant.email || 'N/A'}</td>
+                                <td>${restaurant.address || 'N/A'}</td>
+                                <td>${restaurant.cuisine || 'N/A'}</td>
+                                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                                <td class="actions">
+                                    ${!restaurant.approved ? `<button class="btn btn-primary approve-restaurant-btn" data-uid="${uid}"><i class="fas fa-check"></i> Approve</button>` : ''}
+                                    <button class="btn btn-danger reject-restaurant-btn" data-uid="${uid}"><i class="fas fa-times"></i> ${restaurant.approved ? 'Revoke' : 'Reject'}</button>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                } else {
+                    html = '<tr><td colspan="6" style="text-align: center; color: var(--text-color-secondary);">No restaurants to approve.</td></tr>';
+                }
+                restaurantApprovalsList.innerHTML = html;
+                addRestaurantApprovalListeners();
+            } catch (error) {
+                console.error('Error loading restaurant approvals:', error);
+                restaurantApprovalsList.innerHTML = '<tr><td colspan="6" class="alert alert-error">Error loading restaurant data.</td></tr>';
+            }
+        }
+
+        function addRestaurantApprovalListeners() {
+            document.querySelectorAll('.approve-restaurant-btn').forEach(button => {
+                button.onclick = (e) => approveRestaurant(e.currentTarget.dataset.uid);
+            });
+            document.querySelectorAll('.reject-restaurant-btn').forEach(button => {
+                button.onclick = (e) => rejectRestaurant(e.currentTarget.dataset.uid);
+            });
+        }
+
+        async function approveRestaurant(uid) {
+            try {
+                await database.ref(`restaurants/${uid}`).update({ approved: true });
+                sendAdminNotification(`Restaurant "${uid}" has been approved.`);
+                loadRestaurantApprovals();
+                loadOverviewStats(); // Update stats
+            } catch (error) {
+                console.error('Error approving restaurant:', error);
+                alert('Failed to approve restaurant. See console for details.');
+            }
+        }
+
+        async function rejectRestaurant(uid) {
+            if (!confirm('Are you sure you want to revoke/reject this restaurant? This will prevent them from receiving orders.')) {
+                return;
+            }
+            try {
+                await database.ref(`restaurants/${uid}`).update({ approved: false });
+                sendAdminNotification(`Restaurant "${uid}" has been rejected/revoked.`);
+                loadRestaurantApprovals();
+                loadOverviewStats(); // Update stats
+            } catch (error) {
+                console.error('Error rejecting restaurant:', error);
+                alert('Failed to reject restaurant. See console for details.');
+            }
+        }
+
+
+        async function loadDeliveryApprovals() {
+            deliveryApprovalsList.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-color-secondary);">Loading delivery partners...</td></tr>';
+            try {
+                const snapshot = await database.ref('deliveryPartners').once('value');
+                const partners = snapshot.val();
+                let html = '';
+                if (partners) {
+                    for (const uid in partners) {
+                        const partner = partners[uid];
+                        const statusClass = partner.approved ? 'status-APPROVED' : 'status-PENDING';
+                        const statusText = partner.approved ? 'Approved' : 'Pending';
+                        html += `
+                            <tr>
+                                <td>${partner.name || 'N/A'}</td>
+                                <td>${partner.email || 'N/A'}</td>
+                                <td>${partner.phone || 'N/A'}</td>
+                                <td>${partner.vehicle || 'N/A'}</td>
+                                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                                <td class="actions">
+                                    ${!partner.approved ? `<button class="btn btn-primary approve-delivery-btn" data-uid="${uid}"><i class="fas fa-check"></i> Approve</button>` : ''}
+                                    <button class="btn btn-danger reject-delivery-btn" data-uid="${uid}"><i class="fas fa-times"></i> ${partner.approved ? 'Revoke' : 'Reject'}</button>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                } else {
+                    html = '<tr><td colspan="6" style="text-align: center; color: var(--text-color-secondary);">No delivery partners to approve.</td></tr>';
+                }
+                deliveryApprovalsList.innerHTML = html;
+                addDeliveryApprovalListeners();
+            } catch (error) {
+                console.error('Error loading delivery approvals:', error);
+                deliveryApprovalsList.innerHTML = '<tr><td colspan="6" class="alert alert-error">Error loading delivery partner data.</td></tr>';
+            }
+        }
+
+        function addDeliveryApprovalListeners() {
+            document.querySelectorAll('.approve-delivery-btn').forEach(button => {
+                button.onclick = (e) => approveDeliveryBoy(e.currentTarget.dataset.uid);
+            });
+            document.querySelectorAll('.reject-delivery-btn').forEach(button => {
+                button.onclick = (e) => rejectDeliveryBoy(e.currentTarget.dataset.uid);
+            });
+        }
+
+        async function approveDeliveryBoy(uid) {
+            try {
+                await database.ref(`deliveryPartners/${uid}`).update({ approved: true });
+                sendAdminNotification(`Delivery Partner "${uid}" has been approved.`);
+                loadDeliveryApprovals();
+                loadOverviewStats();
+            } catch (error) {
+                console.error('Error approving delivery boy:', error);
+                alert('Failed to approve delivery boy. See console for details.');
+            }
+        }
+
+        async function rejectDeliveryBoy(uid) {
+            if (!confirm('Are you sure you want to revoke/reject this delivery partner? This will prevent them from receiving orders.')) {
+                return;
+            }
+            try {
+                await database.ref(`deliveryPartners/${uid}`).update({ approved: false });
+                sendAdminNotification(`Delivery Partner "${uid}" has been rejected/revoked.`);
+                loadDeliveryApprovals();
+                loadOverviewStats();
+            } catch (error) {
+                console.error('Error rejecting delivery boy:', error);
+                alert('Failed to reject delivery boy. See console for details.');
+            }
+        }
+
+        async function loadCustomerList() {
+            customerDataList.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-color-secondary);">Loading customers...</td></tr>';
+            try {
+                const snapshot = await database.ref('customers').once('value');
+                const customers = snapshot.val();
+                let html = '';
+                if (customers) {
+                    for (const uid in customers) {
+                        const customer = customers[uid];
+                        html += `
+                            <tr>
+                                <td>${customer.name || 'N/A'}</td>
+                                <td>${customer.email || 'N/A'}</td>
+                                <td>${customer.phone || 'N/A'}</td>
+                                <td>${customer.address || 'N/A'}</td>
+                            </tr>
+                        `;
+                    }
+                } else {
+                    html = '<tr><td colspan="4" style="text-align: center; color: var(--text-color-secondary);">No customers registered.</td></tr>';
+                }
+                customerDataList.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading customer list:', error);
+                customerDataList.innerHTML = '<tr><td colspan="4" class="alert alert-error">Error loading customer data.</td></tr>';
+            }
+        }
+
+        async function loadOrderList() {
+            orderDataList.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-color-secondary);">Loading orders...</td></tr>';
+            try {
+                const snapshot = await database.ref('orders').orderByChild('createdAt').once('value');
+                const orders = snapshot.val();
+                let html = '';
+                if (orders) {
+                    const customerPromises = [];
+                    const restaurantPromises = [];
+                    const deliveryPartnerPromises = [];
+                    const orderMap = {};
+
+                    for (const orderId in orders) {
+                        const order = orders[orderId];
+                        orderMap[orderId] = order;
+                        customerPromises.push(database.ref(`customers/${order.customerUid}/name`).once('value'));
+                        restaurantPromises.push(database.ref(`restaurants/${order.restaurantId}/name`).once('value'));
+                        if (order.deliveryUid) {
+                            deliveryPartnerPromises.push(database.ref(`deliveryPartners/${order.deliveryUid}/name`).once('value'));
+                        } else {
+                            deliveryPartnerPromises.push(Promise.resolve({ val: () => 'Unassigned' }));
+                        }
+                    }
+
+                    const customerNames = await Promise.all(customerPromises);
+                    const restaurantNames = await Promise.all(restaurantPromises);
+                    const deliveryPartnerNames = await Promise.all(deliveryPartnerPromises);
+
+                    let i = 0;
+                    for (const orderId in orders) {
+                        const order = orders[orderId];
+                        const customerName = customerNames[i].val() || 'Unknown Customer';
+                        const restaurantName = restaurantNames[i].val() || 'Unknown Restaurant';
+                        const deliveryBoyName = deliveryPartnerNames[i].val() || 'Unassigned';
+                        const statusClass = `status-${order.status || 'PLACED'}`;
+
+                        html += `
+                            <tr>
+                                <td>${orderId.substring(0, 6)}...</td>
+                                <td>${customerName}</td>
+                                <td>${restaurantName}</td>
+                                <td>${deliveryBoyName}</td>
+                                <td>₹${order.totalAmount ? order.totalAmount.toFixed(2) : '0.00'}</td>
+                                <td><span class="status-badge ${statusClass}">${order.status || 'PLACED'}</span></td>
+                                <td>${formatTimestamp(order.createdAt)}</td>
+                                <td class="actions">
+                                    <button class="btn btn-danger cancel-order-btn" data-orderid="${orderId}"><i class="fas fa-times-circle"></i> Cancel</button>
+                                    ${order.status !== 'DELIVERED' && order.status !== 'CANCELLED' ? `<button class="btn btn-accent reassign-delivery-btn" data-orderid="${orderId}"><i class="fas fa-redo-alt"></i> Reassign</button>` : ''}
+                                </td>
+                            </tr>
+                        `;
+                        i++;
+                    }
+                } else {
+                    html = '<tr><td colspan="8" style="text-align: center; color: var(--text-color-secondary);">No orders placed yet.</td></tr>';
+                }
+                orderDataList.innerHTML = html;
+                addOrderControlListeners();
+            } catch (error) {
+                console.error('Error loading order list:', error);
+                orderDataList.innerHTML = '<tr><td colspan="8" class="alert alert-error">Error loading order data.</td></tr>';
+            }
+        }
+
+        function addOrderControlListeners() {
+            document.querySelectorAll('.cancel-order-btn').forEach(button => {
+                button.onclick = (e) => cancelOrder(e.currentTarget.dataset.orderid);
+            });
+            document.querySelectorAll('.reassign-delivery-btn').forEach(button => {
+                button.onclick = (e) => openReassignModal(e.currentTarget.dataset.orderid);
+            });
+        }
+
+        async function cancelOrder(orderId) {
+            if (!confirm(`Are you sure you want to cancel order ${orderId}? This action cannot be undone.`)) {
+                return;
+            }
+            try {
+                await database.ref(`orders/${orderId}`).update({
+                    status: 'CANCELLED',
+                    updatedAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                sendAdminNotification(`Order ${orderId} has been CANCELLED by admin.`);
+                alert(`Order ${orderId} cancelled successfully.`);
+                loadOrderList();
+                loadOverviewStats();
+            } catch (error) {
+                console.error('Error cancelling order:', error);
+                alert('Failed to cancel order. See console for details.');
+            }
+        }
+
+        async function openReassignModal(orderId) {
+            currentReassignOrderId = orderId;
+            reassignOrderIdSpan.textContent = orderId.substring(0, 6) + '...';
+            deliveryBoySelect.innerHTML = '<option value="">-- Select --</option>'; // Clear previous options
+
+            try {
+                const snapshot = await database.ref('deliveryPartners').orderByChild('approved').equalTo(true).once('value');
+                const deliveryPartners = snapshot.val();
+                let optionsHtml = '<option value="">-- Select --</option>';
+                if (deliveryPartners) {
+                    for (const uid in deliveryPartners) {
+                        const partner = deliveryPartners[uid];
+                        optionsHtml += `<option value="${uid}">${partner.name} (${partner.vehicle})</option>`;
+                    }
+                }
+                deliveryBoySelect.innerHTML = optionsHtml;
+                reassignModal.classList.remove('hidden');
+            } catch (error) {
+                console.error('Error loading delivery partners for reassign:', error);
+                alert('Failed to load delivery partners. See console for details.');
+            }
+        }
+
+        cancelReassignBtn.addEventListener('click', () => {
+            reassignModal.classList.add('hidden');
+            currentReassignOrderId = null;
+            deliveryBoySelect.value = '';
+        });
+
+        confirmReassignBtn.addEventListener('click', async () => {
+            if (!currentReassignOrderId) return;
+
+            const newDeliveryUid = deliveryBoySelect.value;
+            if (!newDeliveryUid) {
+                alert('Please select a delivery boy.');
+                return;
+            }
+
+            try {
+                // Fetch current order to preserve original status if not already OUT_FOR_DELIVERY etc.
+                const orderSnapshot = await database.ref(`orders/${currentReassignOrderId}`).once('value');
+                const currentOrder = orderSnapshot.val();
+                let newStatus = currentOrder.status;
+                if (newStatus === 'PICKED_UP' || newStatus === 'OUT_FOR_DELIVERY' || newStatus === 'DELIVERED') {
+                    // If already picked up or out, assume new delivery boy takes over from start.
+                    // Or keep status if it implies progress (e.g., READY_FOR_PICKUP)
+                    // For simplicity, let's reset to ACCEPTED or READY_FOR_PICKUP for reassign
+                    // If an order is already PICKED_UP or OUT_FOR_DELIVERY, reassigning might be complex for real-world.
+                    // For this app, let's assume reassign typically happens before pickup or if picked up, the new guy starts over.
+                    newStatus = 'ACCEPTED'; // Or 'READY_FOR_PICKUP' depending on desired flow
+                } else if (newStatus === 'PLACED') {
+                    newStatus = 'ACCEPTED'; // Admin reassigning means it's accepted
+                }
+
+
+                await database.ref(`orders/${currentReassignOrderId}`).update({
+                    deliveryUid: newDeliveryUid,
+                    status: newStatus, // Admin reassign implies acceptance, or a fresh start if already in progress
+                    locationLink: null, // Clear old location link
+                    updatedAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                sendAdminNotification(`Order ${currentReassignOrderId} has been reassigned to a new delivery partner.`);
+                alert(`Order ${currentReassignOrderId} reassigned successfully.`);
+                reassignModal.classList.add('hidden');
+                currentReassignOrderId = null;
+                deliveryBoySelect.value = '';
+                loadOrderList();
+            } catch (error) {
+                console.error('Error reassigning delivery boy:', error);
+                alert('Failed to reassign delivery boy. See console for details.');
+            }
+        });
+
+        async function loadAdminNotifications() {
+            notificationsList.innerHTML = '<li><i class="fas fa-info-circle"></i> <div><div class="message">Loading notifications...</div><div class="timestamp"></div></div></li>';
+            try {
+                const snapshot = await database.ref('admin/notifications').orderByChild('createdAt').limitToLast(20).once('value');
+                const notifications = snapshot.val();
+                let html = '';
+                if (notifications) {
+                    const sortedNotifications = Object.values(notifications).sort((a, b) => b.createdAt - a.createdAt);
+                    sortedNotifications.forEach(notification => {
+                        html += `
+                            <li>
+                                <i class="fas fa-info-circle"></i>
+                                <div>
+                                    <div class="message">${notification.message}</div>
+                                    <div class="timestamp">${formatTimestamp(notification.createdAt)}</div>
+                                </div>
+                            </li>
+                        `;
+                    });
+                } else {
+                    html = '<li><i class="fas fa-info-circle"></i> <div><div class="message">No new notifications.</div><div class="timestamp"></div></div></li>';
+                }
+                notificationsList.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading admin notifications:', error);
+                notificationsList.innerHTML = '<li><i class="fas fa-exclamation-triangle"></i> <div><div class="message alert alert-error">Error loading notifications.</div><div class="timestamp"></div></div></li>';
+            }
+        }
+
+        async function sendAdminNotification(message) {
+            try {
+                await database.ref('admin/notifications').push({
+                    message: message,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                // No need to reload notifications immediately unless on that tab
+            } catch (error) {
+                console.error('Error sending admin notification:', error);
+            }
+        }
+
+        async function generateReports() {
+            // Reset reports
+            topRestaurantsList.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-color-secondary);">Generating report...</td></tr>';
+            totalCodRevenueReport.textContent = 'Total: ₹0';
+
+            try {
+                const ordersSnapshot = await database.ref('orders').once('value');
+                const orders = ordersSnapshot.val() || {};
+
+                const restaurantsRef = database.ref('restaurants');
+                const restaurantNamesMap = {};
+                const restaurantSnap = await restaurantsRef.once('value');
+                const restaurantsData = restaurantSnap.val();
+                if (restaurantsData) {
+                    for (const id in restaurantsData) {
+                        restaurantNamesMap[id] = restaurantsData[id].name || `Restaurant ${id.substring(0, 4)}`;
+                    }
+                }
+
+                const restaurantOrderStats = {}; // { restaurantId: { totalOrders: 0, totalRevenue: 0 } }
+                let overallCodRevenue = 0;
+
+                for (const orderId in orders) {
+                    const order = orders[orderId];
+                    if (!restaurantOrderStats[order.restaurantId]) {
+                        restaurantOrderStats[order.restaurantId] = { totalOrders: 0, totalRevenue: 0 };
+                    }
+                    restaurantOrderStats[order.restaurantId].totalOrders++;
+                    if (order.status === 'DELIVERED') {
+                        restaurantOrderStats[order.restaurantId].totalRevenue += (order.totalAmount || 0);
+                        overallCodRevenue += (order.totalAmount || 0);
+                    }
+                }
+
+                // Top Restaurants Report
+                const sortedRestaurants = Object.entries(restaurantOrderStats)
+                    .sort(([, a], [, b]) => b.totalOrders - a.totalOrders); // Sort by total orders descending
+
+                let topRestaurantsHtml = '';
+                if (sortedRestaurants.length > 0) {
+                    sortedRestaurants.forEach(([restaurantId, stats]) => {
+                        const restaurantName = restaurantNamesMap[restaurantId] || 'Unknown Restaurant';
+                        topRestaurantsHtml += `
+                            <tr>
+                                <td>${restaurantName}</td>
+                                <td>${stats.totalOrders}</td>
+                                <td>₹${stats.totalRevenue.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    topRestaurantsHtml = '<tr><td colspan="3" style="text-align: center; color: var(--text-color-secondary);">No restaurant data for reports.</td></tr>';
+                }
+                topRestaurantsList.innerHTML = topRestaurantsHtml;
+
+                // COD Revenue Report
+                totalCodRevenueReport.textContent = `Total: ₹${overallCodRevenue.toFixed(2)}`;
+
+            } catch (error) {
+                console.error('Error generating reports:', error);
+                topRestaurantsList.innerHTML = '<tr><td colspan="3" class="alert alert-error">Error generating reports.</td></tr>';
+                totalCodRevenueReport.textContent = 'Total: Error';
+            }
+        }
+
+
+        // Initial load for admin panel, if already authenticated (e.g., page refresh)
+        // Handled by auth.onAuthStateChanged
+    </script>
+
+</body>
+</html>
